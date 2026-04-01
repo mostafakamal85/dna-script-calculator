@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNA Script Cost Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --ink: #17324d;
+      --muted: #5e7388;
+      --line: #d8e2ec;
+      --accent: #0f62fe;
+      --accent-soft: #e8f0ff;
+      --good: #1f7a4d;
+      --shadow: 0 12px 30px rgba(20, 48, 77, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #eef4fb 0%, var(--bg) 100%);
+      color: var(--ink);
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+
+    .hero {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.05;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 880px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--ink);
+      color: white;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+
+    button.secondary {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #c7d8ff;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin: 0 0 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      background: #e9eef5;
+      color: var(--ink);
+      border: 1px solid transparent;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .panel {
+      display: none;
+      gap: 18px;
+    }
+
+    .panel.active {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.9fr);
+      align-items: start;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .card h2, .card h3 {
+      margin: 0;
+    }
+
+    .input-card {
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .metrics-card {
+      padding: 20px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 720px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    .grid-table thead th {
+      text-align: left;
+      background: #f8fbff;
+      color: #38536d;
+      font-weight: 700;
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .grid-table td {
+      padding: 12px;
+      border-bottom: 1px solid #ebf1f6;
+      vertical-align: top;
+    }
+
+    .grid-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .grid-table td.note {
+      min-width: 260px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #4b637a;
+      display: block;
+      margin-top: 4px;
+    }
+
+    input[type="number"] {
+      width: 120px;
+      padding: 10px 12px;
+      border: 1px solid #c9d7e4;
+      border-radius: 12px;
+      font-size: 14px;
+      color: var(--ink);
+      background: white;
+      transition: background-color .12s ease, color .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(15, 98, 254, 0.12);
+    }
+
+    input[type="number"].locked,
+    input[type="number"][readonly] {
+      background: #eef3f8;
+      color: #6f8296;
+      border-color: #d7e1eb;
+      pointer-events: none;
+      box-shadow: none;
+    }
+
+    .lock-note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid #dbe5ef;
+      background: #f8fbff;
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .metric-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    }
+
+    .metric .label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .metric .value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .metric .helper {
+      margin-top: 4px;
+      color: #587088;
+      font-size: 12px;
+    }
+
+    .formula-box, .notes-box {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .formula-box ul, .notes-box ul {
+      margin: 10px 0 0 18px;
+      padding: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .footer {
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .panel.active {
+        grid-template-columns: 1fr;
+      }
+      .metrics-card {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>DNA Script Cost Calculator</h1>
+      <p class="sub">This web app reproduces the formulas from your Excel sheet. Update any price or kit quantity, and the run cost metrics recalculate immediately.</p>
+      <div class="toolbar">
+        <button id="resetBtn">Reset to sheet defaults</button>
+        <button class="secondary" id="exportBtn">Export current inputs</button>
+        <button class="secondary" id="importBtn">Import inputs</button>
+        <input id="importFile" type="file" accept="application/json" hidden />
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="unlabeled">Unlabeled</button>
+      <button class="tab" data-tab="labeled">Labeled</button>
+    </div>
+
+    <section class="panel active" id="panel-unlabeled">
+      <article class="card input-card">
+        <h2 class="section-title">Unlabeled calculator</h2>
+        <div class="section-sub">Only the workbook input cells you specified remain editable. All other cells are locked.</div>
+        <div class="table-wrap">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>PN</th>
+                <th>Kit</th>
+                <th>Price per kit</th>
+                <th>Std process kits / run</th>
+                <th>Hi-Fidelity kits / run</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>101867</td>
+                <td>SYNTAX DNA Synthesis Kit (120 Cycles)</td>
+                <td><input type="number" step="0.01" id="u_price_synthesis" /></td>
+                <td><input type="number" step="0.0001" id="u_std_synthesis_qty" /></td>
+                <td><input type="number" step="0.0001" id="u_hifi_synthesis_qty" /></td>
+                <td class="note">Enough for 120 cycles. Should be consumed in one week regardless of number of runs.</td>
+              </tr>
+              <tr>
+                <td>101869</td>
+                <td>SYNTAX 96 Standard Run Kit</td>
+                <td><input type="number" step="0.01" id="u_price_std_run" /></td>
+                <td><input type="number" step="0.0001" id="u_std_run_qty" /></td>
+                <td><input type="number" step="0.0001" id="u_hifi_std_run_qty" /></td>
+                <td class="note">Enough for single runs, 96 primers, &lt;80 nt each. Workbook default for Hi-Fidelity column is 0.</td>
+              </tr>
+              <tr>
+                <td>101868</td>
+                <td>SYNTAX 96 Hi-Fidelity Run Kit</td>
+                <td><input type="number" step="0.01" id="u_price_hifi_run" /></td>
+                <td><input type="number" step="0.0001" id="u_std_hifi_qty" /></td>
+                <td><input type="number" step="0.0001" id="u_hifi_run_qty" /></td>
+                <td class="note">Enough for single runs, 96 primers, &gt;80 nt each. Workbook default for standard column is 0.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="lock-note"><strong>Editable cells in this view:</strong> workbook C2:C4 and D2. Workbook A2:A4 are already fixed labels in the web app.</div>
+
+        <div class="formula-box">
+          <strong>Workbook formulas used</strong>
+          <ul>
+            <li><span class="code">Standard price per run = (Synthesis price × Std synthesis qty) + (Std run kit price × Std run qty)</span></li>
+            <li><span class="code">Standard size = 120 × Std synthesis qty</span></li>
+            <li><span class="code">Standard price per primer = Standard price per run ÷ 96</span></li>
+            <li><span class="code">Standard price per base = Standard price per primer ÷ Standard size</span></li>
+            <li><span class="code">Hi-Fidelity price per run = (Synthesis price × Hi-Fidelity synthesis qty) + (Hi-Fidelity run kit price × Hi-Fidelity run qty)</span></li>
+            <li><span class="code">Hi-Fidelity price per primer = Hi-Fidelity price per run ÷ 96</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <aside class="card metrics-card">
+        <h3 class="section-title">Calculated results</h3>
+        <div class="section-sub">Auto-updated from the current inputs.</div>
+        <div class="metric-list">
+          <div class="metric">
+            <div class="label">Standard price per run</div>
+            <div class="value" id="m_std_price_run">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Standard size</div>
+            <div class="value" id="m_std_size">0</div>
+            <div class="helper">Workbook formula: 120 × synthesis qty</div>
+          </div>
+          <div class="metric">
+            <div class="label">Standard price per primer</div>
+            <div class="value" id="m_std_price_primer">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Standard price per base</div>
+            <div class="value" id="m_std_price_base">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Hi-Fidelity price per run</div>
+            <div class="value" id="m_hifi_price_run">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Hi-Fidelity price per primer</div>
+            <div class="value" id="m_hifi_price_primer">0</div>
+          </div>
+        </div>
+        <div class="notes-box">
+          <strong>Default workbook outputs</strong>
+          <ul>
+            <li>Standard run is based on the sheet’s default quantities: synthesis 0.3333 and standard run kit 1.</li>
+            <li>Hi-Fidelity run is based on the sheet’s default quantities: synthesis 1 and Hi-Fidelity run kit 1.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel-labeled">
+      <article class="card input-card">
+        <h2 class="section-title">Labeled calculator</h2>
+        <div class="section-sub">Only the workbook input cells you specified remain editable. All other cells are locked.</div>
+        <div class="table-wrap">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>PN</th>
+                <th>Kit</th>
+                <th>Price per kit</th>
+                <th>Kits / run</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>101867</td>
+                <td>SYNTAX DNA Synthesis Kit (120 Cycles)</td>
+                <td><input type="number" step="0.01" id="l_price_synthesis" /></td>
+                <td><input type="number" step="0.0001" id="l_qty_synthesis" /></td>
+                <td class="note">Enough for 120 cycles. Use in one week.</td>
+              </tr>
+              <tr>
+                <td>101869</td>
+                <td>SYNTAX 96 Standard Run Kit</td>
+                <td><input type="number" step="0.01" id="l_price_std_run" /></td>
+                <td><input type="number" step="0.0001" id="l_qty_std_run" /></td>
+                <td class="note">Enough for single runs, 96 probes.</td>
+              </tr>
+              <tr>
+                <td>101991</td>
+                <td>192 label kit</td>
+                <td><input type="number" step="0.01" id="l_price_label" /></td>
+                <td><input type="number" step="0.0001" id="l_qty_label" /></td>
+                <td class="note">Single use, 96 probes.</td>
+              </tr>
+              <tr>
+                <td>102xxx</td>
+                <td>Fluorophore (96 Samples)</td>
+                <td><input type="number" step="0.01" id="l_price_fluor" /></td>
+                <td><input type="number" step="0.0001" id="l_qty_fluor" /></td>
+                <td class="note">Sheet note: enough for 48 samples. Up to 3 fluorophores and 3 quenchers in same run.</td>
+              </tr>
+              <tr>
+                <td>—</td>
+                <td>Quencher (96 Samples)</td>
+                <td><input type="number" step="0.01" id="l_price_quencher" /></td>
+                <td><input type="number" step="0.0001" id="l_qty_quencher" /></td>
+                <td class="note">Workbook default quantity is 1.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="lock-note"><strong>Editable cells in this view:</strong> workbook C2:C6 and D2. Workbook A2:A6 are already fixed labels in the web app.</div>
+
+        <div class="formula-box">
+          <strong>Workbook formulas used</strong>
+          <ul>
+            <li><span class="code">Price per run = Σ(price per kit × kits per run)</span></li>
+            <li><span class="code">Price per probe = Price per run ÷ 96</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <aside class="card metrics-card">
+        <h3 class="section-title">Calculated results</h3>
+        <div class="section-sub">Auto-updated from the current inputs.</div>
+        <div class="metric-list">
+          <div class="metric">
+            <div class="label">Labeled price per run (96 probes)</div>
+            <div class="value" id="m_labeled_run">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Labeled price per probe</div>
+            <div class="value" id="m_labeled_probe">0</div>
+          </div>
+        </div>
+        <div class="notes-box">
+          <strong>Default workbook output</strong>
+          <ul>
+            <li>Uses synthesis 0.25 plus one kit each for standard run, label kit, fluorophore, and quencher.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <div class="footer">Single-file app. You can open it directly in a browser or host it on any static web server.</div>
+  </div>
+
+  <script>
+    const DEFAULTS = {
+      unlabeled: {
+        priceSynthesis: 13000,
+        priceStdRun: 1350,
+        priceHifiRun: 6567.91,
+        stdSynthesisQty: 0.3333333333,
+        stdRunQty: 1,
+        stdHifiQty: 0,
+        hifiSynthesisQty: 1,
+        hifiStdRunQty: 0,
+        hifiRunQty: 1
+      },
+      labeled: {
+        priceSynthesis: 13000,
+        qtySynthesis: 0.25,
+        priceStdRun: 1350,
+        qtyStdRun: 1,
+        priceLabel: 3200,
+        qtyLabel: 1,
+        priceFluor: 22800,
+        qtyFluor: 1,
+        priceQuencher: 7500,
+        qtyQuencher: 1
+      }
+    };
+
+    const STORAGE_KEY = 'dna_script_cost_calculator_v1';
+
+    const INPUT_MAP = {
+      unlabeled: {
+        priceSynthesis: 'u_price_synthesis',
+        priceStdRun: 'u_price_std_run',
+        priceHifiRun: 'u_price_hifi_run',
+        stdSynthesisQty: 'u_std_synthesis_qty',
+        stdRunQty: 'u_std_run_qty',
+        stdHifiQty: 'u_std_hifi_qty',
+        hifiSynthesisQty: 'u_hifi_synthesis_qty',
+        hifiStdRunQty: 'u_hifi_std_run_qty',
+        hifiRunQty: 'u_hifi_run_qty'
+      },
+      labeled: {
+        priceSynthesis: 'l_price_synthesis',
+        qtySynthesis: 'l_qty_synthesis',
+        priceStdRun: 'l_price_std_run',
+        qtyStdRun: 'l_qty_std_run',
+        priceLabel: 'l_price_label',
+        qtyLabel: 'l_qty_label',
+        priceFluor: 'l_price_fluor',
+        qtyFluor: 'l_qty_fluor',
+        priceQuencher: 'l_price_quencher',
+        qtyQuencher: 'l_qty_quencher'
+      }
+    };
+
+    const editableInputsByPanel = {
+      unlabeled: new Set(['u_price_synthesis', 'u_price_std_run', 'u_price_hifi_run', 'u_std_synthesis_qty']),
+      labeled: new Set(['l_price_synthesis', 'l_price_std_run', 'l_price_label', 'l_price_fluor', 'l_price_quencher', 'l_qty_synthesis'])
+    };
+
+    function applyLocks(panelName) {
+      const editable = editableInputsByPanel[panelName] || new Set();
+      document.querySelectorAll('input[type="number"]').forEach(input => {
+        const isEditable = editable.has(input.id);
+        input.readOnly = !isEditable;
+        input.classList.toggle('locked', !isEditable);
+        if (!isEditable) {
+          input.setAttribute('tabindex', '-1');
+        } else {
+          input.removeAttribute('tabindex');
+        }
+      });
+    }
+
+    function safeNumber(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatMoney(value) {
+      return '$' + safeNumber(value).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatNumber(value, decimals = 4) {
+      return safeNumber(value).toLocaleString(undefined, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.unlabeled && saved.labeled) return saved;
+      } catch (e) {}
+      return deepClone(DEFAULTS);
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function writeInputs() {
+      for (const [group, fields] of Object.entries(INPUT_MAP)) {
+        for (const [key, id] of Object.entries(fields)) {
+          document.getElementById(id).value = state[group][key];
+        }
+      }
+    }
+
+    function readInputs() {
+      for (const [group, fields] of Object.entries(INPUT_MAP)) {
+        for (const [key, id] of Object.entries(fields)) {
+          state[group][key] = safeNumber(document.getElementById(id).value);
+        }
+      }
+      saveState();
+      renderMetrics();
+    }
+
+    function renderMetrics() {
+      const u = state.unlabeled;
+      const l = state.labeled;
+
+      const stdPriceRun = (u.priceSynthesis * u.stdSynthesisQty) + (u.priceStdRun * u.stdRunQty);
+      const stdSize = 120 * u.stdSynthesisQty;
+      const stdPricePrimer = stdPriceRun / 96;
+      const stdPriceBase = stdSize ? (stdPricePrimer / stdSize) : 0;
+      const hifiPriceRun = (u.priceSynthesis * u.hifiSynthesisQty) + (u.priceHifiRun * u.hifiRunQty);
+      const hifiPricePrimer = hifiPriceRun / 96;
+
+      const labeledRun =
+        (l.priceSynthesis * l.qtySynthesis) +
+        (l.priceStdRun * l.qtyStdRun) +
+        (l.priceLabel * l.qtyLabel) +
+        (l.priceFluor * l.qtyFluor) +
+        (l.priceQuencher * l.qtyQuencher);
+      const labeledProbe = labeledRun / 96;
+
+      document.getElementById('m_std_price_run').textContent = formatMoney(stdPriceRun);
+      document.getElementById('m_std_size').textContent = formatNumber(stdSize, 2) + ' nt';
+      document.getElementById('m_std_price_primer').textContent = formatMoney(stdPricePrimer);
+      document.getElementById('m_std_price_base').textContent = formatMoney(stdPriceBase);
+      document.getElementById('m_hifi_price_run').textContent = formatMoney(hifiPriceRun);
+      document.getElementById('m_hifi_price_primer').textContent = formatMoney(hifiPricePrimer);
+      document.getElementById('m_labeled_run').textContent = formatMoney(labeledRun);
+      document.getElementById('m_labeled_probe').textContent = formatMoney(labeledProbe);
+    }
+
+    document.querySelectorAll('input[type="number"]').forEach(input => {
+      input.addEventListener('input', event => {
+        if (event.target.readOnly) return;
+        readInputs();
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+        applyLocks(tab.dataset.tab);
+      });
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = deepClone(DEFAULTS);
+      writeInputs();
+      saveState();
+      renderMetrics();
+      applyLocks(document.querySelector('.tab.active').dataset.tab);
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dna-script-calculator-inputs.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      document.getElementById('importFile').click();
+    });
+
+    document.getElementById('importFile').addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (data.unlabeled && data.labeled) {
+          state = data;
+          writeInputs();
+          saveState();
+          renderMetrics();
+          applyLocks(document.querySelector('.tab.active').dataset.tab);
+        } else {
+          alert('Invalid file format.');
+        }
+      } catch (e) {
+        alert('Could not import file.');
+      }
+      event.target.value = '';
+    });
+
+    writeInputs();
+    renderMetrics();
+    applyLocks('unlabeled');
+  </script>
+</body>
+</html>
